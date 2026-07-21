@@ -155,7 +155,20 @@ jobs:
 
       - name: Disable current workflow and enable next one
         run: |
-          gh workflow disable "${{github.workflow}}"
-          gh workflow enable "Step 4"
+          step_3_state=$(gh workflow list --all --json path,state --jq '.[] | select(.path == ".github/workflows/3-open-a-pull-request.yml") | .state')
+          step_4_state=$(gh workflow list --all --json path,state --jq '.[] | select(.path == ".github/workflows/4-merge-your-pull-request.yml") | .state')
+
+          if [ -z "$step_3_state" ] || [ -z "$step_4_state" ]; then
+            echo "Unable to determine workflow states"
+            exit 1
+          fi
+
+          if [ "$step_3_state" = "active" ]; then
+            gh workflow disable ".github/workflows/3-open-a-pull-request.yml"
+          fi
+
+          if [ "$step_4_state" != "active" ]; then
+            gh workflow enable ".github/workflows/4-merge-your-pull-request.yml"
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
